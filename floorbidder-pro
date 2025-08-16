@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>FloorBidder Pro — PWA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0ea5e9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  :root{
+    --bg:#0b1220; --fg:#e5e7eb; --card:#111827; --border:#1f2937; --muted:#334155;
+    --brand:#0ea5e9; --ok:#22c55e; --warn:#f97316;
+  }
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+  header{position:sticky;top:0;background:var(--brand);color:#0b1220;padding:12px 16px;font-weight:700;letter-spacing:.3px;z-index:5}
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .grid{display:grid;gap:12px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+  label{display:flex;flex-direction:column;gap:6px}
+  input,select{background:var(--bg);border:1px solid var(--muted);border-radius:12px;color:var(--fg);padding:10px 12px;min-width:120px}
+  .sm input{min-width:90px}
+  button{padding:10px 14px;border-radius:12px;border:0;background:var(--ok);color:#0b1220;font-weight:700;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--muted);color:var(--fg)}
+  button.secondary{background:#3b82f6;color:#0b1220}
+  button.warn{background:var(--warn);color:#0b1220}
+  .muted{opacity:.8}
+  .right{margin-left:auto}
+  .iconbtn{background:transparent;border:1px solid var(--muted);color:#e5e7eb;border-radius:12px;width:42px;height:42px;font-size:18px;display:grid;place-items:center}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid var(--border);padding:8px 6px;text-align:left}
+  .pill{border:1px solid var(--muted);border-radius:999px;padding:4px 10px;font-size:.85rem}
+  .hidden{display:none}
+  .hint{font-size:.9rem;opacity:.85}
+  .section-head{display:flex;align-items:center;gap:8px}
+  .section-title{margin:0}
+  .tight{gap:8px}
+  @media print{
+    header,.no-print{display:none!important}
+    body{background:#fff;color:#000}
+    .card{box-shadow:none;border:0}
+  }
+</style>
+</head>
+<body>
+<header>FloorBidder Pro — Full Demo</header>
+<main class="grid">
+
+  <!-- Rates & Settings (defaults 0.00) -->
+  <section class="card no-print">
+    <div class="section-head">
+      <h2 class="section-title">Rates & Settings</h2>
+      <button id="toggleRates" class="iconbtn right" title="Hide/Show"><span id="ratesEye">👁️‍🗨️</span></button>
+    </div>
+    <div id="ratesPanel">
+      <div class="row" style="align-items:end">
+        <label>Labor $/sqft
+          <input id="rateLabor" type="number" step="0.01" value="0.00" placeholder="0.00">
+        </label>
+        <label>Baseboard $/lf
+          <input id="rateBase" type="number" step="0.01" value="0.00" placeholder="0.00">
+        </label>
+        <label>Stair $/stair
+          <input id="rateStair" type="number" step="0.01" value="0.00" placeholder="0.00">
+        </label>
+      </div>
+      <p class="hint">Enter your rates — defaults are $0.00 so you can set them job-by-job.</p>
+    </div>
+  </section>
+
+  <!-- Rooms -->
+  <section class="card">
+    <div class="section-head">
+      <h2 class="section-title">Rooms</h2>
+      <button id="addRoom" class="secondary right">+ Add Room</button>
+    </div>
+    <div id="rooms"></div>
+    <div class="hint">Name each room. Baseboards: Perimeter or Per-wall (add individual walls).</div>
+  </section>
+
+  <!-- Demo panel -->
+  <section class="card">
+    <div class="section-head">
+      <h2 class="section-title">Demo</h2>
+      <button id="toggleDemo" class="iconbtn right" title="Hide/Show"><span id="demoEye">👁️‍🗨️</span></button>
+    </div>
+    <div id="demoPanel">
+      <div id="demoList" class="grid" style="gap:10px"></div>
+      <div class="row">
+        <button id="addDemo" class="secondary">+ Add Demo Item</button>
+        <span class="hint">Select type, choose room, and enter your $/sqft rate.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Extras -->
+  <section class="card">
+    <div class="section-head">
+      <h2 class="section-title">Extras</h2>
+      <button id="toggleExtras" class="iconbtn right" title="Hide/Show"><span id="extrasEye">👁️‍🗨️</span></button>
+    </div>
+    <div id="extrasPanel">
+      <div class="row">
+        <label>Stairs (count)
+          <input id="stairsCount" type="number" step="1" min="0" value="0">
+        </label>
+        <label>Toilets @ $75 each
+          <div class="row sm tight" style="align-items:center">
+            <input id="toilets" type="number" min="0" step="1" value="0" readonly>
+            <button id="subToilet" class="ghost iconbtn" title="Remove one">−</button>
+            <button id="addToilet" class="ghost iconbtn" title="Add one">＋</button>
+          </div>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quote -->
+  <section class="card">
+    <div class="section-head">
+      <h2 class="section-title">Quote</h2>
+      <button id="toggleQuote" class="iconbtn right" title="Hide/Show"><span id="quoteEye">👁️‍🗨️</span></button>
+    </div>
+    <div id="quotePanel">
+      <div class="row">
+        <label>Customer name
+          <input id="cust" placeholder="e.g., Smith Kitchen">
+        </label>
+        <label>Notes (optional)
+          <input id="notes" placeholder="Any special instructions">
+        </label>
+        <label>Discount $
+          <input id="discount" type="number" step="0.01" min="0" value="0">
+        </label>
+        <label>Tax %
+          <input id="taxPct" type="number" step="0.01" min="0" value="0">
+        </label>
+        <button id="save" class="ghost right">Save</button>
+        <button id="share" class="ghost">Share</button>
+        <button id="print" class="ghost">Print</button>
+        <button id="reset" class="warn">Reset</button>
+      </div>
+      <div id="out" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- Saved Quotes -->
+  <section class="card no-print">
+    <div class="row" style="align-items:center">
+      <h3 style="margin:0">Saved Quotes</h3>
+      <button id="clearAll" class="ghost right">Clear all</button>
+    </div>
+    <div id="savedList" class="hint">No saved quotes yet.</div>
+  </section>
+
+  <p class="hint no-print">Tip: this version is PWA-ready. Deploy to GitHub Pages or Netlify to enable Add to Home Screen.</p>
+</main>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const el = (tag, attrs={}, children=[])=>{
+  const n = document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v])=>{
+    if(k==='class') n.className=v;
+    else if(k==='html') n.innerHTML=v;
+    else if(k==='style') n.setAttribute('style',v);
+    else n.setAttribute(k,v);
+  });
+  children.forEach(c=> n.appendChild(c));
+  return n;
+};
+const currency = n => (isNaN(n)?0:n).toLocaleString(undefined,{style:'currency',currency:'USD'});
+const uid = ()=>Math.random().toString(36).slice(2,9);
+const round2 = x => Math.round((+x + Number.EPSILON)*100)/100;
+
+// tolerant money parser for demo rate typing
+function parseMoney(s){
+  if (s == null) return NaN;
+  const n = parseFloat(String(s).replace(/[^\d.,-]/g,'').replace(',', '.'));
+  return isNaN(n) ? NaN : Math.round(n*100)/100;
+}
+
+/* ---------- state ---------- */
+let rooms = [];      // {id, name, L, W, baseMode, perimeter, walls[], collapsed}
+let demoItems = [];  // {id, type, roomId, rate, rateStr}
+const sectionState = { rates:false, demo:false, extras:false, quote:false }; // false = expanded
+
+/* ---------- main section toggles ---------- */
+const makeToggle = (btnId, panelId, eyeId, key) => {
+  document.querySelector(btnId).addEventListener('click', ()=>{
+    sectionState[key] = !sectionState[key];
+    document.querySelector(panelId).classList.toggle('hidden', sectionState[key]);
+    document.querySelector(eyeId).textContent = sectionState[key] ? '🙈' : '👁️‍🗨️';
+  });
+};
+makeToggle('#toggleRates',  '#ratesPanel',  '#ratesEye',  'rates');
+makeToggle('#toggleDemo',   '#demoPanel',   '#demoEye',   'demo');
+makeToggle('#toggleExtras', '#extrasPanel', '#extrasEye', 'extras');
+makeToggle('#toggleQuote',  '#quotePanel',  '#quoteEye',  'quote');
+
+/* ---------- Rooms ---------- */
+const roomsWrap = document.getElementById('rooms');
+document.getElementById('addRoom').addEventListener('click', ()=> addRoom({ name:`Room ${rooms.length+1}` }));
+
+function addRoom(pref={}){
+  const room = {
+    id: uid(),
+    name: String(pref.name || 'Room'),
+    L: +pref.L||0,
+    W: +pref.W||0,
+    baseMode: pref.baseMode||'perimeter',
+    perimeter: +pref.perimeter||0,
+    walls: Array.isArray(pref.walls)?pref.walls.slice():[],
+    collapsed: !!pref.collapsed
+  };
+  rooms.push(room);
+  renderRooms(); refreshDemoRoomOptions(); render();
+}
+
+function renderRooms(){
+  roomsWrap.innerHTML='';
+  if(!rooms.length){
+    roomsWrap.appendChild(el('div',{class:'hint',html:'No rooms yet. Click <b>+ Add Room</b> to get started.'}));
+    return;
+  }
+  rooms.forEach((r, idx)=>{
+    const card = el('div',{class:'card', style:'padding:12px'});
+
+    // Header
+    const nameInput = el('input',{type:'text',value:r.name,style:'min-width:180px'});
+    nameInput.addEventListener('input', e=>{ r.name = e.target.value; refreshDemoRoomOptions(); render(); });
+    const eyeBtn = el('button',{class:'iconbtn',title:'Collapse/Expand'},[el('span',{html: r.collapsed?'🙈':'👁️‍🗨️'})]);
+    eyeBtn.addEventListener('click', ()=>{
+      r.collapsed = !r.collapsed;
+      content.classList.toggle('hidden', r.collapsed);
+      eyeBtn.firstChild.textContent = r.collapsed ? '🙈' : '👁️‍🗨️';
+    });
+    const dupBtn = btn('ghost','Duplicate', ()=>{
+      const clone = JSON.parse(JSON.stringify(r)); clone.id = uid(); clone.name = r.name + ' (copy)';
+      rooms.splice(idx+1,0,clone); renderRooms(); refreshDemoRoomOptions(); render();
+    });
+    const delBtn = btn('ghost right','Delete', ()=>{
+      rooms = rooms.filter(x=>x.id!==r.id);
+      demoItems = demoItems.filter(d=> d.roomId !== r.id);
+      renderRooms(); renderDemo(); refreshDemoRoomOptions(); render();
+    });
+    const head = el('div',{class:'row',style:'align-items:center;margin-bottom:8px'},[
+      el('div',{class:'pill',html:`#${idx+1}`}),
+      el('div',{},[nameInput]),
+      eyeBtn, dupBtn, delBtn
+    ]);
+
+    // Content
+    const content = el('div',{class: r.collapsed?'hidden':''});
+    const dims = el('div',{class:'row'},[
+      labelNum('Length (ft)', r.L, v=>{r.L=v; render();}),
+      labelNum('Width (ft)',  r.W, v=>{r.W=v; render();}),
+    ]);
+    const modeRow = el('div',{class:'row'},[
+      labelSelect('Baseboards mode', r.baseMode, [
+        {v:'perimeter',t:'Perimeter'},
+        {v:'walls',t:'Per-wall'}
+      ], v=>{r.baseMode=v; renderRooms(); render();})
+    ]);
+    const baseWrap = el('div',{class:'grid'});
+    if(r.baseMode==='perimeter'){
+      baseWrap.appendChild(labelNum('Perimeter (lf)', r.perimeter, v=>{r.perimeter=v; render();}));
+      baseWrap.appendChild(el('div',{class:'hint',html:'Tip: perimeter ≈ (L + W) × 2, minus openings.'}));
+    }else{
+      const wallsBox = el('div',{}), list = el('div',{});
+      (r.walls.length?r.walls:[]).forEach((len,i)=>{
+        const row = el('div',{class:'row tight'},[
+          labelNum('Wall length (lf)', len||0, v=>{ r.walls[i]=v; render(); }),
+          btn('ghost','Delete',()=>{ r.walls.splice(i,1); renderRooms(); render(); })
+        ]);
+        list.appendChild(row);
+      });
+      const sum = (r.walls||[]).reduce((a,b)=>a+(+b||0),0);
+      const addWall = btn('secondary','+ Add Wall',()=>{ r.walls.push(0); renderRooms(); render(); });
+      wallsBox.appendChild(list);
+      wallsBox.appendChild(el('div',{class:'hint',html:`Per-wall total: <b>${sum.toFixed(2)} lf</b>`}));
+      wallsBox.appendChild(addWall);
+      baseWrap.appendChild(wallsBox);
+    }
+
+    card.appendChild(head);
+    card.appendChild(content);
+    content.appendChild(dims);
+    content.appendChild(modeRow);
+    content.appendChild(baseWrap);
+    roomsWrap.appendChild(card);
+  });
+}
+
+/* ---------- Demo panel (FIXED input behavior) ---------- */
+const demoList = document.getElementById('demoList');
+document.getElementById('addDemo').addEventListener('click', ()=>{
+  if(!rooms.length){ alert('Add a room first to attach demo items.'); return; }
+  demoItems.push({ id:uid(), type:'vinyl', roomId: rooms[0].id, rate: 0, rateStr: '' });
+  renderDemo(); render();
+});
+
+function renderDemo(){
+  demoList.innerHTML = '';
+  if(!rooms.length){
+    demoList.appendChild(el('div',{class:'hint',html:'No rooms yet. Add a room to attach demo items.'}));
+    return;
+  }
+  if(!demoItems.length){
+    demoList.appendChild(el('div',{class:'hint',html:'No demo items. Click <b>+ Add Demo Item</b> to create one.'}));
+    return;
+  }
+
+  const getArea = (item)=>{
+    const r = rooms.find(x=>x.id===item.roomId);
+    return r ? round2((+r.L||0)*(+r.W||0)) : 0;
+  };
+
+  demoItems.forEach(item=>{
+    const row = el('div',{class:'row tight',style:'align-items:end;border:1px solid var(--border);border-radius:12px;padding:10px'});
+
+    // Type
+    const typeSel = el('select',{},[]);
+    ['wood','tile','carpet','vinyl'].forEach(t=>{
+      const opt = el('option',{}); opt.value=t; opt.textContent=t[0].toUpperCase()+t.slice(1);
+      if(item.type===t) opt.selected=true;
+      typeSel.appendChild(opt);
+    });
+    typeSel.addEventListener('change', e=>{
+      item.type = e.target.value;                // keep user-entered rate as-is
+      costBox.lastChild.innerHTML = `<b>${currency(round2(getArea(item) * (+item.rate||0)))}</b>`;
+      render();
+    });
+    const typeField = el('label',{},[el('span',{html:'Demo type'}), typeSel]);
+
+    // Room
+    const roomSel = el('select',{},[]);
+    rooms.forEach(r=>{
+      const opt = el('option',{}); opt.value=r.id; opt.textContent=r.name||'Room';
+      if(item.roomId===r.id) opt.selected=true;
+      roomSel.appendChild(opt);
+    });
+    roomSel.addEventListener('change', e=>{
+      item.roomId = e.target.value;
+      costBox.lastChild.innerHTML = `<b>${currency(round2(getArea(item) * (+item.rate||0)))}</b>`;
+      render();
+    });
+    const roomField = el('label',{},[el('span',{html:'Room'}), roomSel]);
+
+    // Rate (text input with decimal keyboard; no forced format while typing)
+    const rateInput = el('input',{
+      type:'text', inputmode:'decimal', placeholder:'0.00',
+      value: (typeof item.rateStr === 'string' ? item.rateStr : (item.rate ? item.rate.toFixed(2) : ''))
+    });
+    const updateCost = ()=>{
+      const area = getArea(item);
+      const cost = round2(area * (+item.rate||0));
+      costBox.lastChild.innerHTML = `<b>${currency(cost)}</b>`;
+      render();
+    };
+    rateInput.addEventListener('input', (e)=>{
+      item.rateStr = e.target.value;                 // preserve user typing
+      const n = parseMoney(e.target.value);
+      item.rate = isNaN(n) ? 0 : n;                  // numeric copy for math
+      updateCost();
+    });
+    rateInput.addEventListener('blur', (e)=>{
+      const n = parseMoney(e.target.value);
+      if(!isNaN(n)){
+        item.rate = n;
+        item.rateStr = n.toFixed(2);                 // pretty format on blur
+        e.target.value = item.rateStr;
+        updateCost();
+      }
+    });
+    const rateField = el('label',{},[el('span',{html:'Rate $/sqft'}), rateInput]);
+
+    // Area & Cost
+    const areaBox = el('div',{},[el('div',{class:'muted',html:'Area'}), el('div',{html:`${getArea(item)} sqft`})]);
+    const costBox = el('div',{},[el('div',{class:'muted',html:'Cost'}), el('div',{html:`<b>${currency(round2(getArea(item) * (+item.rate||0)))}</b>`})]);
+
+    // Delete
+    const del = btn('ghost','Delete', ()=>{
+      demoItems = demoItems.filter(d=> d.id!==item.id);
+      renderDemo(); render();
+    });
+
+    row.appendChild(typeField);
+    row.appendChild(roomField);
+    row.appendChild(rateField);
+    row.appendChild(areaBox);
+    row.appendChild(costBox);
+    row.appendChild(del);
+    demoList.appendChild(row);
+  });
+}
+
+function refreshDemoRoomOptions(){
+  if(!demoItems.length) return;
+  demoItems.forEach(item=>{
+    if(!rooms.find(r=>r.id===item.roomId) && rooms[0]){
+      item.roomId = rooms[0].id;
+    }
+  });
+  renderDemo();
+}
+
+/* ---------- small UI helpers ---------- */
+function labelNum(text, value, onChange){
+  const id = uid();
+  const w = el('label',{},[
+    el('span',{html:text}),
+    el('input',{id,type:'number',step:'0.01',value})
+  ]);
+  w.querySelector('input').addEventListener('input', e=> onChange(parseFloat(e.target.value)||0));
+  return w;
+}
+function labelSelect(text, value, options, onChange){
+  const id = uid();
+  const sel = el('select',{id});
+  options.forEach(o=>{
+    const opt = el('option',{}); opt.value=o.v; opt.textContent=o.t;
+    if(o.v===value) opt.selected=true;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', e=> onChange(e.target.value));
+  const w = el('label',{},[
+    el('span',{html:text}),
+    sel
+  ]);
+  return w;
+}
+function btn(cls, text, onclick){ const b = el('button',{class:cls}); b.textContent=text; b.addEventListener('click', onclick); return b; }
+
+/* ---------- compute ---------- */
+const sumBaseLF = room => room.baseMode==='perimeter'
+  ? (+room.perimeter||0)
+  : (room.walls||[]).reduce((a,b)=>a+(+b||0),0);
+
+function computeTotals(){
+  const rateLabor = +(document.getElementById('rateLabor').value)||0;
+  const rateBase  = +(document.getElementById('rateBase').value)||0;
+  const rateStair = +(document.getElementById('rateStair').value)||0;
+
+  // areas
+  const areas = rooms.map(r=> ((+r.L||0)*(+r.W||0)));
+  const sqft = round2(areas.reduce((a,b)=>a+b,0));
+
+  // baseboards
+  const baseLF = round2(rooms.map(sumBaseLF).reduce((a,b)=>a+b,0));
+  const baseCost = round2(baseLF * rateBase);
+
+  // labor uses installed sqft only
+  const labor = round2(sqft * rateLabor);
+
+  // stairs
+  const stairsCount = parseInt(document.getElementById('stairsCount').value)||0;
+  const stairsCost = round2(stairsCount * rateStair);
+
+  // toilets
+  const T = parseInt(document.getElementById('toilets').value)||0;
+  const toiletsTotal = round2(T * 75);
+
+  // demo total from items (each has user-entered rate)
+  let demoTotal = 0;
+  demoItems.forEach(d=>{
+    const r = rooms.find(x=>x.id===d.roomId);
+    const area = r ? ((+r.L||0)*(+r.W||0)) : 0;
+    demoTotal += area * (+d.rate||0);
+  });
+  demoTotal = round2(demoTotal);
+
+  // subtotal, then discount/tax
+  const subtotal = round2(labor + baseCost + demoTotal + stairsCost + toiletsTotal);
+  const discount = Math.max(0, +(document.getElementById('discount').value)||0);
+  const taxPct = Math.max(0, +(document.getElementById('taxPct').value)||0);
+  const taxAmt = round2((subtotal - discount) * (taxPct/100));
+  const grand = round2(subtotal - discount + taxAmt);
+
+  return { sqft, baseLF, baseCost, labor, demoTotal, stairsCount, stairsCost, toiletsCount:T, toiletsTotal,
+           subtotal, discount, taxPct, taxAmt, grand,
+           rateLabor, rateBase, rateStair };
+}
+
+/* ---------- Extras buttons ---------- */
+document.getElementById('addToilet').addEventListener('click', ()=>{
+  const i = Math.max(0,(parseInt(document.getElementById('toilets').value)||0)+1);
+  document.getElementById('toilets').value = String(i); render();
+});
+document.getElementById('subToilet').addEventListener('click', ()=>{
+  const i = Math.max(0,(parseInt(document.getElementById('toilets').value)||0)-1);
+  document.getElementById('toilets').value = String(i); render();
+});
+
+/* ---------- reactive totals (live) ---------- */
+['rateLabor','rateBase','rateStair','stairsCount','discount','taxPct','cust','notes']
+  .forEach(id => { const x = document.getElementById(id); x && x.addEventListener('input', render); });
+
+/* ---------- quote actions ---------- */
+const out = document.getElementById('out');
+function render(){
+  const t = computeTotals();
+  const roomList = rooms.map((r,i)=> `${i+1}. ${r.name||'Room'}`).join('<br>');
+  const demoLines = demoItems.map(d=>{
+    const r = rooms.find(x=>x.id===d.roomId);
+    const area = r ? round2((+r.L||0)*(+r.W||0)) : 0;
+    return `${d.type[0].toUpperCase()+d.type.slice(1)} — ${(r?.name)||'Room'}: ${area} sqft @ ${currency(+d.rate||0)} → ${currency(round2(area*(+d.rate||0)))}`
+  }).join('<br>');
+
+  out.innerHTML = `
+    <table>
+      <thead><tr><th>Item</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>Customer</td><td>${(document.getElementById('cust').value||'—')}</td></tr>
+        <tr><td>Rooms</td><td>${rooms.length} (Installed)<br><span class="muted">${roomList||''}</span></td></tr>
+        <tr><td>Installed Area</td><td>${t.sqft} sqft</td></tr>
+        <tr><td>Labor</td><td>${currency(t.rateLabor)} / sqft → <b>${currency(t.labor)}</b></td></tr>
+        <tr><td>Baseboards</td><td>${t.baseLF} lf @ ${currency(t.rateBase)} → <b>${currency(t.baseCost)}</b></td></tr>
+        <tr><td>Demo</td><td>${demoItems.length? demoLines : '—'}${demoItems.length? `<br><b>Total: ${currency(t.demoTotal)}</b>`:''}</td></tr>
+        <tr><td>Stairs</td><td>${t.stairsCount} × ${currency(t.rateStair)} → <b>${currency(t.stairsCost)}</b></td></tr>
+        <tr><td>Toilets</td><td>${t.toiletsCount} × $75 → <b>${currency(t.toiletsTotal)}</b></td></tr>
+        <tr><td style="border-top:1px solid var(--border)">Subtotal</td>
+            <td style="border-top:1px solid var(--border)">${currency(t.subtotal)}</td></tr>
+        <tr><td>Discount</td><td>− ${currency(t.discount)}</td></tr>
+        <tr><td>Tax (${t.taxPct}%)</td><td>+ ${currency(t.taxAmt)}</td></tr>
+        <tr><td style="border-top:1px solid var(--border)"><b>Grand Total</b></td>
+            <td style="border-top:1px solid var(--border)"><b>${currency(t.grand)}</b></td></tr>
+      </tbody>
+    </table>`;
+}
+
+/* save/load/share/print/reset */
+function loadQuotes(){ try { return JSON.parse(localStorage.getItem('fb_quotes_full')||'[]'); } catch { return []; } }
+function saveQuotes(list){ localStorage.setItem('fb_quotes_full', JSON.stringify(list)); }
+function renderSaved(){
+  const list = loadQuotes();
+  const wrap = document.getElementById('savedList');
+  if(!list.length){ wrap.innerHTML='No saved quotes yet.'; return; }
+  const rows = list.map((q,i)=>`
+    <tr>
+      <td>${q.customer||'—'}</td>
+      <td>${q.rooms}</td>
+      <td>${q.sqft}</td>
+      <td>${currency(q.total)}</td>
+      <td><button data-i="${i}" class="ghost load">Load</button></td>
+      <td><button data-i="${i}" class="ghost del">Delete</button></td>
+    </tr>`).join('');
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>Customer</th><th>Rooms</th><th>Sqft</th><th>Total</th><th colspan="2">Actions</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  wrap.querySelectorAll('button.load').forEach(b=>b.onclick=(e)=>{
+    const i = +e.currentTarget.dataset.i; const q = list[i];
+    document.getElementById('cust').value = q.customer||''; document.getElementById('notes').value = q.notes||'';
+    document.getElementById('rateLabor').value = q.rateLabor; document.getElementById('rateBase').value = q.rateBase; document.getElementById('rateStair').value = q.rateStair;
+    document.getElementById('stairsCount').value = q.stairsCount; document.getElementById('toilets').value = q.toiletsCount;
+    document.getElementById('discount').value = q.discount; document.getElementById('taxPct').value = q.taxPct;
+    rooms = q.roomsData||[];
+    demoItems = q.demoItems||[];
+    renderRooms(); renderDemo(); refreshDemoRoomOptions(); render();
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  wrap.querySelectorAll('button.del').forEach(b=>b.onclick=(e)=>{
+    const i = +e.currentTarget.dataset.i; list.splice(i,1); saveQuotes(list); renderSaved();
+  });
+}
+
+document.getElementById('save').addEventListener('click', ()=>{
+  render();
+  const t = computeTotals();
+  const q = {
+    ts: Date.now(),
+    customer: document.getElementById('cust').value||'',
+    notes: document.getElementById('notes').value||'',
+    rooms: rooms.length,
+    sqft: t.sqft,
+    total: t.grand,
+    discount: t.discount, taxPct: t.taxPct,
+    rateLabor: t.rateLabor, rateBase: t.rateBase, rateStair: t.rateStair,
+    stairsCount: t.stairsCount, toiletsCount: t.toiletsCount,
+    roomsData: rooms,
+    demoItems: demoItems
+  };
+  const list = loadQuotes();
+  list.unshift(q); saveQuotes(list); renderSaved();
+});
+
+document.getElementById('share').addEventListener('click', async ()=>{
+  render();
+  const t = computeTotals();
+  const names = rooms.map((r,i)=> `${i+1}. ${r.name||'Room'}`).join('\n');
+  const demoText = demoItems.map(d=>{
+    const r = rooms.find(x=>x.id===d.roomId);
+    const area = r ? round2((+r.L||0)*(+r.W||0)) : 0;
+    return `- ${d.type[0].toUpperCase()+d.type.slice(1)} (${r?.name||'Room'}): ${area} sqft @ $${(+d.rate||0).toFixed(2)}/sqft`
+  }).join('\n');
+  const text = `FloorBidder Quote
+Customer: ${document.getElementById('cust').value||'—'}
+Rooms: ${rooms.length}
+${names ? 'Room names:\n'+names : ''}
+Installed Area: ${t.sqft} sqft
+Labor: $${t.rateLabor.toFixed(2)}/sqft → ${currency(t.labor)}
+Baseboards: ${t.baseLF} lf @ ${currency(t.rateBase)} → ${currency(t.baseCost)}
+Demo:
+${demoItems.length ? demoText : '  (none)'}
+Stairs: ${t.stairsCount} × ${currency(t.rateStair)} → ${currency(t.stairsCost)}
+Toilets: ${t.toiletsCount} × $75 → ${currency(t.toiletsTotal)}
+Subtotal: ${currency(t.subtotal)}
+Discount: -${currency(t.discount)}
+Tax (${t.taxPct}%): +${currency(t.taxAmt)}
+Grand Total: ${currency(t.grand)}`;
+  if(navigator.share){
+    try{ await navigator.share({title:'FloorBidder Quote', text}); }catch(e){}
+  }else{
+    try{ await navigator.clipboard.writeText(text); alert('Quote copied to clipboard'); }catch(e){}
+  }
+});
+
+document.getElementById('print').addEventListener('click', ()=>{ render(); window.print(); });
+
+document.getElementById('reset').addEventListener('click', ()=>{
+  document.getElementById('cust').value=''; document.getElementById('notes').value='';
+  document.getElementById('stairsCount').value='0'; document.getElementById('toilets').value='0';
+  document.getElementById('discount').value='0'; document.getElementById('taxPct').value='0';
+  document.getElementById('rateLabor').value='0.00'; document.getElementById('rateBase').value='0.00'; document.getElementById('rateStair').value='0.00';
+  rooms=[]; demoItems=[];
+  renderRooms(); renderDemo(); out.innerHTML='';
+});
+
+document.getElementById('clearAll').addEventListener('click', ()=>{
+  if(confirm('Delete all saved quotes?')){ localStorage.removeItem('fb_quotes_full'); renderSaved(); }
+});
+
+/* ---------- init ---------- */
+renderRooms();
+renderDemo();
+renderSaved();
+render();
+
+// Register the service worker for PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
+
+{
+  "name": "FloorBidder Pro",
+  "short_name": "FloorBidder",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0ea5e9",
+  "background_color": "#0b1220",
+  "description": "Room-based flooring estimator with baseboards, per-room demo types, stairs, toilets, tax and discount.",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
+# FloorBidder Pro (PWA)
+See README in earlier message for deploy steps. 
+const CACHE_VERSION = 'floorbidder-v1-2025-08-15';
+const CACHE_NAME = CACHE_VERSION;
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './sw.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-180.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(
+      keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+    )).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  event.respondWith(
+    caches.match(req).then(cached => {
+      const fetchPromise = fetch(req).then(networkRes => {
+        const resClone = networkRes.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(req, resClone));
+        return networkRes;
+      }).catch(() => cached);
+      return cached || fetchPromise;
+    })
+  );
+});
